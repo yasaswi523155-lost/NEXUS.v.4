@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import math
+import random
 import threading
 import time
 from datetime import datetime, timezone
@@ -41,19 +41,17 @@ class MockHardwareService:
 
     def _run(self) -> None:
         while not self._stop.is_set():
-            phase = time.monotonic()
-            distance1 = 220 + 4 * math.sin(phase)
-            distance2 = 265 + 6 * math.sin(phase / 2)
-            ldr_raw = int(2800 + 100 * math.sin(phase / 5))
+            distance_cm = round(random.uniform(20, 400), 1)
+            ldr_raw = random.randint(0, 4095)
             acceleration = {
-                "x_g": round(0.02 * math.sin(phase), 3),
-                "y_g": round(0.02 * math.cos(phase), 3),
+                "x_g": round(random.uniform(-0.02, 0.02), 3),
+                "y_g": round(random.uniform(-0.02, 0.02), 3),
                 "z_g": 1.0,
             }
             gyroscope = {
-                "x_dps": round(0.5 * math.sin(phase), 2),
-                "y_dps": round(0.5 * math.cos(phase), 2),
-                "z_dps": 0.0,
+                "x_dps": round(random.uniform(-0.5, 0.5), 2),
+                "y_dps": round(random.uniform(-0.5, 0.5), 2),
+                "z_dps": round(random.uniform(-0.5, 0.5), 2),
             }
             now = datetime.now(timezone.utc).isoformat()
             accepted = self.publish({
@@ -61,7 +59,7 @@ class MockHardwareService:
                 "timestamp": now,
                 "sequence_number": self.sequence,
                 "firmware_version": "MOCK-DEMO-1",
-                "ultrasonic": {"distance_cm": round(distance1, 1)},
+                "ultrasonic": {"distance_cm": distance_cm},
                 "acceleration": acceleration,
                 "gyroscope": gyroscope,
                 "ldr_raw": ldr_raw,
