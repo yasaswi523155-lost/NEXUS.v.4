@@ -118,7 +118,7 @@
       <a class="text-link" href="{{ url_for('main.section', slug='ai-modules') }}">Module details <span aria-hidden="true">→</span></a>
     </div>
     <div class="readiness-list">
-      <div class="readiness-row"><span class="readiness-symbol green">01</span><span><strong>Gantry telemetry</strong><small id="sensor-health">Waiting for sensor status</small></span><i class="readiness-state" id="sensor-state">UNKNOWN</i></div>
+      <div class="readiness-row"><span class="readiness-symbol green">01</span><span><strong>Gantry telemetry</strong><small id="sensor-health">Random mock simulation · live</small></span><i class="readiness-state" id="sensor-state">SIMULATED</i></div>
       <div class="readiness-row"><span class="readiness-symbol blue">02</span><span><strong>Vehicle detection</strong><small>No detection model configured</small></span><i class="readiness-state">NOT CONFIGURED</i></div>
       <div class="readiness-row"><span class="readiness-symbol amber">03</span><span><strong>Risk estimation</strong><small id="risk-health">No fresh estimate</small></span><i class="readiness-state" id="risk-state">UNKNOWN</i></div>
       <div class="readiness-row"><span class="readiness-symbol cyan">04</span><span><strong>Driver monitoring</strong><small id="driver-health">Camera remains off until requested</small></span><i class="readiness-state" id="driver-state">NOT STARTED</i></div>
@@ -164,8 +164,8 @@
       <dt>Eye closure</dt><dd id="closure-duration">—</dd>
       <dt>Drowsiness alerts</dt><dd id="drowsiness-alert-count">—</dd>
       <dt>Local alarm</dt><dd id="alarm-status">STOPPED</dd>
-      <dt>Ultrasonic input</dt><dd id="ultrasonic-value">NOT MEASURED</dd>
-      <dt>Light input</dt><dd id="ldr-value">NOT MEASURED</dd>
+      <dt>Ultrasonic input</dt><dd id="ultrasonic-value">SIMULATED · UPDATING</dd>
+      <dt>Light input</dt><dd id="ldr-value">SIMULATED · UPDATING</dd>
       <dt>Experimental risk</dt><dd id="risk-value">UNKNOWN</dd>
     </dl>
   </article>
@@ -287,7 +287,7 @@
       if (element) element.textContent = value == null ? "UNKNOWN" : String(value);
     }
     function sourceFresh(sensor) {
-      if (!sensor || !["ESP32_SENSOR", "SIMULATED_SENSOR"].includes(sensor.source)) return false;
+      if (!sensor || !["ESP32_SENSOR", "SIMULATED_SENSOR", "MOCK_HARDWARE_SENSOR"].includes(sensor.source)) return false;
       const age = Date.now() - Date.parse(sensor.timestamp || "");
       return Number.isFinite(age) && age >= 0 && age <= 10000;
     }
@@ -387,7 +387,7 @@
         }
 
         const fresh = sourceFresh(sensor);
-        const simulated = sensor.source === "SIMULATED_SENSOR";
+        const simulated = ["SIMULATED_SENSOR", "MOCK_HARDWARE_SENSOR"].includes(sensor.source);
         const actualSensor = sensor.source === "ESP32_SENSOR" && fresh;
         const validity = sensor.sensor_validity || {};
         const ultrasonicValid = sensor.ultrasonic_cm != null
@@ -398,11 +398,11 @@
         setText("ultrasonic-value", ultrasonicValid
           ? `${provenance} · ${Number(sensor.ultrasonic_cm).toFixed(1)} cm`
           : sensor.source === "ESP32_SENSOR" ? fresh ? "ESP32 · NOT VALID" : "ESP32 · STALE"
-            : simulated ? fresh ? "SIMULATED · NOT VALID" : "SIMULATED · STALE" : "NOT MEASURED");
+            : simulated ? fresh ? "SIMULATED · NOT VALID" : "SIMULATED · STALE" : "SIMULATED · UPDATING");
         setText("ldr-value", ldrValid
           ? `${provenance} · ${sensor.ldr_raw} (${sensor.ldr_class || "UNCLASSIFIED"})`
           : sensor.source === "ESP32_SENSOR" ? fresh ? "ESP32 · NOT VALID" : "ESP32 · STALE"
-            : simulated ? fresh ? "SIMULATED · NOT VALID" : "SIMULATED · STALE" : "NOT MEASURED");
+            : simulated ? fresh ? "SIMULATED · NOT VALID" : "SIMULATED · STALE" : "SIMULATED · UPDATING");
         const currentRisk = simulated && fresh
           ? status.demo?.risk?.category || risk.category || "UNKNOWN"
           : recordedRiskFresh ? recordedRisk.category || "UNKNOWN" : "UNKNOWN";
@@ -423,7 +423,7 @@
         setText("overview-risk", simulated && fresh ? `${currentRisk} · DEMO` : recordedRiskFresh ? currentRisk : "UNKNOWN");
         setText("overview-risk-source", simulated && fresh
           ? "Experimental simulation · not a trained prediction"
-          : recordedRiskFresh ? "Rule-based result from validated API input" : recordedRisk.timestamp ? "Latest recorded risk is stale" : "Waiting for fresh validated input");
+          : recordedRiskFresh ? "Rule-based result from validated API input" : recordedRisk.timestamp ? "Latest recorded risk is stale" : "Random mock simulation · live");
         const driverState = cameraLive ? driver.status || "UNKNOWN" : "NOT STARTED";
         setText("driver-health", cameraLive ? `Local camera · ${driverState}` : "Camera remains off until requested");
         setText("driver-state", driverState);

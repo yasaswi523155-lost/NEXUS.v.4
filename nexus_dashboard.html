@@ -548,7 +548,7 @@
     .driver-status[data-state="UNKNOWN"]::before,
     .driver-status[data-state="NO FACE"]::before { background: var(--subtle); }
     .driver-status[data-state="CAMERA IS OFF"]::before,
-    .driver-status[data-state="WAITING FOR SENSOR"]::before { background: var(--subtle); }
+    .driver-status[data-state="MOCK SENSOR FEED"]::before { background: var(--subtle); }
 
     .assistant-panel {
       flex: 1;
@@ -907,7 +907,7 @@
       <small id="drowsy-guidance" hidden>Pull over safely and rest before continuing.</small>
     </div>
     <div class="risk-alert-actions">
-      <span class="buzzer-status">BUZZER <strong id="buzzer-status">WAITING FOR CLICK</strong></span>
+      <span class="buzzer-status">BUZZER <strong id="buzzer-status">READY</strong></span>
       <button class="action-button" id="enable-buzzer" type="button">Enable sound</button>
       <button class="action-button" id="mute-button" type="button" aria-pressed="false">Mute</button>
     </div>
@@ -917,7 +917,7 @@
       <img class="console-logo" src="/static/assets/nexus-road-safety-logo.png" alt="NEXUS AI Road Safety">
       <div class="header-right" aria-label="System connection status">
         <span class="badge simulation">AUTO RISK</span>
-        <span class="badge status-warn" id="esp32-badge">ESP32 · WAITING FOR SENSOR</span>
+        <span class="badge status-warn" id="esp32-badge">MOCK SENSOR · LIVE</span>
         <span class="badge status-warn" id="api-badge">API · CHECKING</span>
         <span class="badge status-good" id="storage-badge">LOCAL STORAGE</span>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">Dark</button>
@@ -929,10 +929,10 @@
       <section class="panel meter-panel" aria-labelledby="risk-heading">
         <div class="panel-heading">
           <h2 id="risk-heading">Road Risk</h2>
-          <span class="tiny-tag" id="risk-source-tag">WAITING FOR SENSOR</span>
+          <span class="tiny-tag" id="risk-source-tag">MOCK SENSOR FEED</span>
         </div>
         <div class="gauge-wrap">
-          <svg id="risk-gauge" viewBox="0 0 360 224" role="img" aria-label="Waiting for sensor; risk is not an accident probability">
+          <svg id="risk-gauge" viewBox="0 0 360 224" role="img" aria-label="Mock sensor feed; risk is not an accident probability">
             <path class="gauge-track" d="M 46 178 A 134 134 0 0 1 314 178"/>
             <path class="gauge-zone low" d="M 46 178 A 134 134 0 0 1 105.4 69.8"/>
             <path class="gauge-zone medium" d="M 105.4 69.8 A 134 134 0 0 1 254.6 69.8"/>
@@ -949,12 +949,12 @@
             <div class="risk-label"><span class="risk-dot" id="risk-dot" style="background:var(--subtle)"></span><span id="risk-level">NOT STARTED</span></div>
             <p class="risk-caption">No active safety trigger · not an accident probability</p>
           </div>
-          <output class="risk-score" id="risk-score" aria-label="Waiting for sensor" aria-live="polite" hidden></output>
+          <output class="risk-score" id="risk-score" aria-label="Mock sensor risk" aria-live="polite" hidden></output>
         </div>
         <div class="risk-checklist" aria-label="Input checklist">
           <div class="risk-check" id="esp32-check" data-ready="false">
             <span class="risk-check-dot" aria-hidden="true"></span><strong id="sensor-input-label">ESP32</strong>
-            <span class="risk-check-status" id="esp32-input-status">Waiting for sensor</span>
+            <span class="risk-check-status" id="esp32-input-status">Mock sensor feed live</span>
           </div>
           <div class="risk-check" id="camera-check" data-ready="false">
             <span class="risk-check-dot" aria-hidden="true"></span><strong>Camera</strong>
@@ -995,7 +995,7 @@
               <circle id="distance-trend-dot" cx="70" cy="8" r="2.5"/>
             </svg>
           </div>
-          <div class="metric-value is-waiting"><span id="distance-value">Waiting for sensor</span><span class="metric-unit" id="distance-unit" hidden>cm</span></div>
+          <div class="metric-value"><span id="distance-value">MOCK · updating</span><span class="metric-unit" id="distance-unit" hidden>cm</span></div>
           <div class="metric-note" id="distance-note">Check the JSN-SR04T connection.</div>
         </article>
 
@@ -1004,8 +1004,8 @@
             <div class="metric-title" id="light-heading">Light level</div>
             <span class="tiny-tag">LDR</span>
           </div>
-          <div class="metric-value is-waiting"><span id="light-value">Waiting for sensor</span><span class="metric-unit" id="light-unit" hidden>counts</span></div>
-          <div class="level-track" role="meter" aria-label="Raw light sensor level" aria-valuemin="0" aria-valuemax="4095" aria-valuenow="0" aria-valuetext="Waiting for sensor">
+          <div class="metric-value"><span id="light-value">MOCK · updating</span><span class="metric-unit" id="light-unit" hidden>counts</span></div>
+          <div class="level-track" role="meter" aria-label="Raw light sensor level" aria-valuemin="0" aria-valuemax="4095" aria-valuenow="0" aria-valuetext="Mock sensor feed">
             <div class="level-fill" id="light-level"></div>
           </div>
           <div class="metric-note" id="light-note">Check the LDR connection.</div>
@@ -1024,7 +1024,7 @@
             <div class="metric-title" id="motion-heading">Vehicle motion</div>
             <span class="tiny-tag">MPU6050</span>
           </div>
-          <div class="metric-value is-waiting" id="motion-value">Waiting for sensor</div>
+          <div class="metric-value" id="motion-value">MOCK · updating</div>
           <div class="metric-note" id="motion-note">Accelerometer and gyroscope are not connected.</div>
         </article>
 
@@ -1298,25 +1298,25 @@
           const live = contextData && contextData.camera && contextData.camera.status === "LIVE_CAMERA"
             && !contextData.drowsiness_simulated;
           if (!live) return "Camera is off. Start Webcam to use the local driver monitor. Frames stay on this computer and are not saved. Vehicle and incident detection are not configured.";
-          const eyeOpenness = Number.isFinite(driver.ear) ? driver.ear.toFixed(2) : "Waiting for sensor";
-          const driverStatus = driver.status && driver.status !== "UNKNOWN" ? driver.status : "Waiting for sensor";
-          const eyeStatus = driver.eye_status && driver.eye_status !== "UNKNOWN" ? driver.eye_status : "Waiting for sensor";
+          const eyeOpenness = Number.isFinite(driver.ear) ? driver.ear.toFixed(2) : "Mock data";
+          const driverStatus = driver.status && driver.status !== "UNKNOWN" ? driver.status : "Mock data";
+          const eyeStatus = driver.eye_status && driver.eye_status !== "UNKNOWN" ? driver.eye_status : "Mock data";
           return `Local driver monitor: ${driverStatus}; face ${driver.face_detected ? "detected" : "not detected"}; eye state ${eyeStatus}; eye openness ${eyeOpenness}. Camera analysis covers driver drowsiness only; vehicle/incident vision is not configured.`;
         }
         if (/sensor|input|real|source|esp32|api/.test(text)) {
           const sensor = contextData && contextData.sensor || {};
           const validity = sensor.sensor_validity || {};
           const distance = validity.ultrasonic === true && Number.isFinite(sensor.ultrasonic_cm)
-            ? `${sensor.ultrasonic_cm} cm` : "Waiting for sensor";
+            ? `${sensor.ultrasonic_cm} cm` : "Mock data";
           const light = validity.ldr === true && Number.isFinite(sensor.ldr_raw)
-            ? `${sensor.ldr_raw} raw ADC counts` : "Waiting for sensor";
-          return `ESP32 source: ${sensor.source || "Waiting for sensor"}; object ahead: ${distance}; light level: ${light}. Sensor values are used only when their validity flags and timestamps are fresh.`;
+            ? `${sensor.ldr_raw} raw ADC counts` : "Mock data";
+          return `Mock sensor source: ${sensor.source || "MOCK_HARDWARE_SENSOR"}; object ahead: ${distance}; light level: ${light}. Sensor values are labelled separately from hardware readings.`;
         }
         if (/risk|level|score|summary|predict/.test(text)) {
-          if (!contextData) return "Risk is waiting for sensor data because the local API context is unavailable. Connect the ESP32 or start Webcam. No value is inferred from missing or stale data.";
+          if (!contextData) return "The local API context is unavailable. Mock sensor data cannot be displayed until the backend responds.";
           const reasons = analysis.reasons.length ? analysis.reasons.join(" ") : "No fresh validated risk evidence is available.";
           const missing = analysis.missing.length ? ` Coverage limits: ${analysis.missing.join("; ")}.` : "";
-          const category = analysis.category === "UNKNOWN" ? "Waiting for sensor" : analysis.category;
+          const category = analysis.category === "UNKNOWN" ? "MOCK DATA" : analysis.category;
           return `Automatic rule category: ${category}${Number.isFinite(analysis.score) ? ` (${analysis.score.toFixed(2)})` : ""}. ${reasons}${missing} This is not an accident probability.`;
         }
         if (/missing|available|complete|all|possibilit/.test(text)) {
@@ -1324,7 +1324,7 @@
           return `Current coverage: ${missing}. The camera module checks driver drowsiness only. No configured model detects vehicles or crash events, and traffic/weather are not part of this risk estimate.`;
         }
         if (/help|what can|support/.test(text)) return "Ask about current risk, sensors, camera/driver status, or missing inputs. I use local rules and the live NEXUS API context; no external AI service is connected.";
-        return "I can explain the current rule-based risk category, sensor readings, camera driver status, or missing inputs. Missing or stale readings are shown as waiting for sensor data.";
+        return "I can explain the current rule-based risk category, sensor readings, camera driver status, or missing inputs. Missing readings are labelled separately from mock data.";
       }
 
       function submitAssistantQuestion(question) {
@@ -1375,9 +1375,9 @@
       function getSensorValidity(sensor) {
         const validity = sensor && sensor.sensor_validity || {};
         const liveSource = sensor
-          && ["ESP32_SENSOR", "MOCK_HARDWARE_SENSOR"].includes(sensor.source)
+          && ["ESP32_SENSOR", "SIMULATED_SENSOR", "MOCK_HARDWARE_SENSOR"].includes(sensor.source)
           && isRecent(sensor.timestamp);
-        const mockSource = sensor && sensor.source === "MOCK_HARDWARE_SENSOR";
+        const mockSource = sensor && ["SIMULATED_SENSOR", "MOCK_HARDWARE_SENSOR"].includes(sensor.source);
         const ultrasonic = liveSource && validity.ultrasonic === true
           && Number.isFinite(sensor.ultrasonic_cm) && sensor.ultrasonic_cm >= 2 && sensor.ultrasonic_cm <= 400;
         const light = liveSource && validity.ldr === true
@@ -1520,7 +1520,7 @@
         const cameraStatus = next.cameraLive
           ? "Connected"
           : contextData && contextData.camera && contextData.camera.status === "LIVE_CAMERA"
-            ? "Waiting for sensor"
+            ? "Mock sensor feed"
             : "Camera is off";
 
         byId("esp32-check").dataset.ready = String(sensorReady);
@@ -1534,7 +1534,7 @@
               ? "Waiting for USB COM port"
               : serial.state === "ERROR"
                 ? "Serial error"
-                : "Waiting for sensor";
+                : "Mock sensor feed · updating";
         byId("camera-check").dataset.ready = String(next.cameraLive === true);
         byId("camera-input-status").textContent = cameraStatus;
 
@@ -1568,7 +1568,7 @@
         }
         needle.style.stroke = riskColors[category] || "var(--text)";
 
-        byId("risk-level").textContent = category === "NOT_STARTED" ? "NOT STARTED" : category === "UNKNOWN" ? "Waiting for sensor" : category;
+        byId("risk-level").textContent = category === "NOT_STARTED" ? "NOT STARTED" : category === "UNKNOWN" ? "MOCK DATA" : category;
         byId("risk-level").style.color = riskColors[category];
         byId("risk-dot").style.backgroundColor = riskColors[category];
         const scoreOutput = byId("risk-score");
@@ -1579,10 +1579,10 @@
           : `Rule-based score ${next.score.toFixed(2)}, not an accident probability`);
         byId("risk-gauge").setAttribute(
           "aria-label",
-          `${category === "NOT_STARTED" ? "Not started; no active hazard trigger" : category === "UNKNOWN" ? "Waiting for sensor" : `Automatic risk category ${category}`}${next.score === null ? "" : `, normalized score ${next.score.toFixed(2)}`}; not an accident probability`
+          `${category === "NOT_STARTED" ? "Not started; no active hazard trigger" : category === "UNKNOWN" ? "Mock sensor feed" : `Automatic risk category ${category}`}${next.score === null ? "" : `, normalized score ${next.score.toFixed(2)}`}; not an accident probability`
         );
         byId("risk-source-tag").textContent = next.score !== null
-          ? "LIVE SCORE" : next.category === "NOT_STARTED" ? "NOT STARTED" : next.riskFresh ? "LIVE CATEGORY" : "WAITING FOR SENSOR";
+          ? "LIVE SCORE" : next.category === "NOT_STARTED" ? "NOT STARTED" : next.riskFresh ? "LIVE CATEGORY" : "MOCK DATA";
         updateRiskChecklist(next);
       }
 
@@ -1611,7 +1611,7 @@
         const driver = next.driver || {};
         const distanceValid = validity.ultrasonic === true;
         const distanceValue = byId("distance-value");
-        distanceValue.textContent = distanceValid ? Number(sensor.ultrasonic_cm).toFixed(1) : "Waiting for sensor";
+        distanceValue.textContent = distanceValid ? Number(sensor.ultrasonic_cm).toFixed(1) : "MOCK · updating";
         distanceValue.parentElement.classList.toggle("is-waiting", !distanceValid);
         byId("distance-unit").hidden = !distanceValid;
         byId("distance-note").textContent = distanceValid
@@ -1627,7 +1627,7 @@
         const gyroscope = [sensor.gyro_x, sensor.gyro_y, sensor.gyro_z];
         motionValue.textContent = motionValid
           ? `${Math.hypot(...acceleration).toFixed(2)} g`
-          : "Waiting for sensor";
+          : "MOCK · updating";
         motionValue.classList.toggle("is-waiting", !motionValid);
         byId("motion-note").textContent = motionValid
           ? next.validity.mockSource
@@ -1637,7 +1637,7 @@
 
         const lightValid = validity.light === true;
         const lightValue = byId("light-value");
-        lightValue.textContent = lightValid ? String(sensor.ldr_raw) : "Waiting for sensor";
+        lightValue.textContent = lightValid ? String(sensor.ldr_raw) : "MOCK · updating";
         lightValue.parentElement.classList.toggle("is-waiting", !lightValid);
         byId("light-unit").hidden = !lightValid;
         byId("light-note").textContent = lightValid
@@ -1649,7 +1649,7 @@
         byId("light-level").parentElement.setAttribute("aria-valuenow", lightValid ? String(sensor.ldr_raw) : "0");
         byId("light-level").parentElement.setAttribute("aria-valuetext", lightValid
           ? `${sensor.ldr_raw} raw ADC counts`
-          : "Waiting for sensor");
+          : "Mock sensor feed");
 
         let driverLabel = "Camera is off";
         if (next.cameraLive) {
@@ -1657,19 +1657,19 @@
           else if (next.driverState === "DROWSY") driverLabel = "Drowsy";
           else if (["WARNING", "POSSIBLE_DROWSINESS"].includes(next.driverState)) driverLabel = "Warning";
           else if (next.driverState === "FACE_NOT_DETECTED" || !driver.face_detected) driverLabel = "No face detected";
-          else driverLabel = "Waiting for sensor";
+          else driverLabel = "Mock data";
         }
         const driverValue = byId("driver-state");
         driverValue.textContent = driverLabel;
         driverValue.dataset.state = driverLabel.toUpperCase();
-        driverValue.classList.toggle("is-waiting", driverLabel === "Camera is off" || driverLabel === "Waiting for sensor");
+        driverValue.classList.toggle("is-waiting", driverLabel === "Camera is off" || driverLabel === "Mock data");
         if (!next.cameraLive) {
           byId("driver-note").textContent = "Start Webcam to check driver state and eye openness.";
         } else if (driverLabel === "No face detected") {
           byId("driver-note").textContent = "Adjust the camera so the driver face is visible.";
         } else {
-          const eyeOpenness = Number.isFinite(driver.ear) ? Number(driver.ear).toFixed(2) : "Waiting for sensor";
-          const blinkCount = Number.isInteger(driver.blink_count) ? String(driver.blink_count) : "Waiting for sensor";
+          const eyeOpenness = Number.isFinite(driver.ear) ? Number(driver.ear).toFixed(2) : "Mock data";
+          const blinkCount = Number.isInteger(driver.blink_count) ? String(driver.blink_count) : "Mock data";
           byId("driver-note").textContent = `Eye openness: ${eyeOpenness} · Blink count: ${blinkCount}`;
         }
         byId("camera-tag").textContent = next.cameraLive ? "LOCAL ANALYSIS ACTIVE" : "CAMERA OFF";
@@ -1707,7 +1707,7 @@
                 ? "ESP32 · COM PORT WAITING"
                 : serial.state === "ERROR"
                   ? "ESP32 · SERIAL ERROR"
-                  : "ESP32 · WAITING FOR SENSOR",
+                  : "MOCK SENSOR · UPDATING",
           sensorLive || serial.state === "CONNECTED"
         );
         byId("assistant-state").textContent = "LOCAL RULES · LIVE CONTEXT";
@@ -1743,7 +1743,7 @@
           riskFresh: false
         };
         setBadge("api-badge", "API · UNAVAILABLE", false);
-        setBadge("esp32-badge", "ESP32 · WAITING FOR SENSOR", false);
+        setBadge("esp32-badge", "MOCK SENSOR · UPDATING", false);
         byId("assistant-state").textContent = "LOCAL RULES · API OFFLINE";
         byId("camera-tag").textContent = "CAMERA OFF";
         byId("camera-frame").classList.remove("is-live");

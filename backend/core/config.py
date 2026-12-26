@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8001
     api_database_path: str = "instance/roadguard.db"
-    simulation_enabled: bool = False
+    simulation_enabled: bool = True
     api_secret_key: str = "roadguard-development-only-change-me"
     serial_port: str | None = None
     serial_baud: int = 115200

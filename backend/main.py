@@ -76,6 +76,9 @@ async def lifespan(application: FastAPI):
             baud_rate=settings.serial_baud,
         )
         application.state.serial_bridge.start()
+    if settings.simulation_enabled:
+        application.state.simulation.set_scenario("RANDOM_MODE")
+        application.state.simulation.start()
     yield
     if application.state.serial_bridge is not None:
         application.state.serial_bridge.stop()
